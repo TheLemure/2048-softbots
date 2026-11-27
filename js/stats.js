@@ -1,3 +1,4 @@
+/*
 // =====================================================================
 // Statistics
 //
@@ -211,3 +212,4 @@ StatsRunner.prototype.formatTime = function (seconds) {
 StatsRunner.prototype.setStatus = function (text) {
   this.status.textContent = text || "";
 };
+*/

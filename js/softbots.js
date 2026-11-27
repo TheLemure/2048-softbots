@@ -1,3 +1,4 @@
+/*
 // =====================================================================
 // Softbots
 //
@@ -14,13 +15,7 @@
 var Softbots = {};
 
 // Button order and labels. Each id must match a key in BOTS in bots.py.
-Softbots.list = [
-  { name: "Random",              id: "random" },
-  { name: "Hill Climbing",       id: "hill_climbing" },
-  { name: "Simulated Annealing", id: "simulated_annealing" },
-  { name: "MiniMax",             id: "minimax" },
-  { name: "ExpectiMax",          id: "expectimax" }
-];
+
 
 // Speeds the speed slider can pick, from slowest to fastest (1 = normal)
 Softbots.speeds = [0.25, 0.5, 1, 2, 4, 8, 16];
@@ -214,3 +209,4 @@ SoftbotRunner.prototype.applyMove = function (bot, direction) {
 SoftbotRunner.prototype.setStatus = function (text) {
   if (this.status) this.status.textContent = text;
 };
+*/
