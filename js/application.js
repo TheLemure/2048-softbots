@@ -2,10 +2,8 @@
 window.requestAnimationFrame(function () {
   var game = new GameManager(4, KeyboardInputManager, HTMLActuator, LocalStorageManager);
 
-  new SoftbotRunner(game,
-                    document.querySelector(".softbot-buttons"),
-                    document.querySelector(".softbot-status"),
-                    document.querySelector(".softbot-speed"));
+  var chart = new QChart(document.querySelector(".q-chart-wrap"),
+                         document.querySelector(".q-data tbody"));
 
-  new StatsRunner(document.querySelector(".stats-panel"));
+  new QRunner(game, document.querySelector(".q-panel"), chart);
 });

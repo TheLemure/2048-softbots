@@ -6,6 +6,7 @@
 
   <link href="style/main.css" rel="stylesheet" type="text/css">
   <link href="style/softbots.css" rel="stylesheet" type="text/css">
+  <link href="style/q_learning.css" rel="stylesheet" type="text/css">
   <link rel="shortcut icon" href="favicon.ico">
   <link rel="apple-touch-icon" href="meta/apple-touch-icon.png">
   <link rel="apple-touch-startup-image" href="meta/apple-touch-startup-image-640x1096.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)"> <!-- iPhone 5+ -->
@@ -74,15 +75,51 @@
       </div>
     </div>
 
-    <div class="softbot-panel">
-      <h2>Softbots</h2>
-      <div class="softbot-buttons"></div>
-      <label class="softbot-speed">
-        Speed: <span class="softbot-speed-value">1x</span>
-        <input type="range" min="0" max="6" step="1" value="2">
+    <div class="softbot-panel q-panel">
+      <h2>Q-learning</h2>
+      <a class="q-button q-train">Start Q-learning</a>
+      <label class="q-until">Train until iteration
+        <input class="q-stop-at" type="number" min="1" value="100">
       </label>
-      <p class="softbot-status"></p>
+      <label class="q-speed q-train-speed">Training speed: <span>Max</span>
+        <input type="range" min="0" max="5" step="1" value="5">
+      </label>
+      <p class="q-progress">Iteration 0 of 100</p>
+
+      <h3>Play the bot as it was at</h3>
+      <div class="q-play-buttons"></div>
+      <label class="q-speed q-play-speed">Play speed: <span>4x</span>
+        <input type="range" min="0" max="5" step="1" value="2">
+      </label>
+
+      <p class="q-status"></p>
+      <a class="q-reset disabled">Reset learning</a>
     </div>
+    </div>
+
+    <div class="q-chart-panel">
+      <h2>Max score per iteration</h2>
+      <p class="q-legend">
+        <span class="q-key q-key-dot"></span>Each iteration's score
+        <span class="q-key q-key-line"></span>Average of the last 10
+      </p>
+      <div class="q-chart-wrap">
+        <canvas class="q-chart" role="img"
+                aria-label="Score of every Q-learning iteration, with a moving average"></canvas>
+        <div class="q-tooltip"></div>
+      </div>
+      <p class="q-note">
+        One point = one real game played while learning (it includes the random
+        exploring moves, so the bot plays better than its points when you press
+        an Iteration button). Vertical lines mark the Iteration buttons.
+      </p>
+      <details class="q-data">
+        <summary>Show the data</summary>
+        <table class="stats-table">
+          <thead><tr><th>Iteration</th><th>Score</th><th>Best tile</th><th>Moves</th><th>Random-move chance</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
     </div>
 
     <div class="stats-panel">
@@ -145,6 +182,9 @@
   <script src="js/game_manager.js"></script>
   <script src="js/softbots.js"></script>
   <script src="js/stats.js"></script>
+  <script src="js/q_learning.js"></script>
+  <script src="js/q_learning_chart.js"></script>
+  <script src="js/q_learning_runner.js"></script>
   <script src="js/application.js"></script>
 </body>
 </html>
