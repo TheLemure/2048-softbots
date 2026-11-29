@@ -122,50 +122,6 @@
       </details>
     </div>
 
-    <div class="stats-panel">
-      <h2>Statistics</h2>
-      <div class="stats-controls">
-        <label>Games per softbot: <input class="stats-games" type="number" min="1" value="10"></label>
-        <a class="stats-button">Run statistics</a>
-      </div>
-      <p class="stats-status"></p>
-      <table class="stats-table stats-results">
-        <thead>
-          <tr>
-            <th>Softbot</th>
-            <th>Games</th>
-            <th>Avg score</th>
-            <th>Win %</th>
-            <th>Avg moves</th>
-            <th>Avg time / game</th>
-            <th>Avg time / move</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-
-      <!-- The tile columns must match StatsRunner.tiles in js/stats.js -->
-      <table class="stats-table stats-tiles">
-        <thead>
-          <tr>
-            <th rowspan="2">Softbot</th>
-            <th colspan="4">Reached at least</th>
-          </tr>
-          <tr>
-            <th>128</th>
-            <th>256</th>
-            <th>512</th>
-            <th>1024</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <p class="stats-note">
-        Percentages are out of all the games each softbot played. A win means
-        it made a 2048 tile.
-      </p>
-    </div>
-
     <p class="game-explanation">
       <strong class="important">How to play:</strong> Use your <strong>arrow keys</strong> to move the tiles. When two tiles with the same number touch, they <strong>merge into one!</strong>
     </p>
