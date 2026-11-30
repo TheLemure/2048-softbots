@@ -6,10 +6,14 @@
 //                      one. Press again to pause; it carries on from the
 //                      same iteration.
 //   Reset              forgets everything learned.
-//   Iteration N        plays a real game with the bot exactly as it was
+//   N (play buttons)   plays a real game with the bot exactly as it was
 //                      after N training iterations (no exploring, no
-//                      learning). Enabled once iteration N has been trained.
-//   Latest             the same, with everything learned so far.
+//                      learning). There is one for iterations 1, 25, 50
+//                      and 100 and for every tenth of "Train until"
+//                      (QLearning.milestonesFor); each is enabled once
+//                      iteration N has been trained.
+//   Latest             the same, with everything learned so far. Only
+//                      shown when the latest iteration has no button.
 //
 // Speed: 1x-16x moves one tile move at a time so you can watch. "Max" does
 // as many real moves as fit in ~12 ms between repaints.
@@ -25,7 +29,7 @@ function QRunner(game, panel, chart) {
   this.runId    = 0;       // lets a stale timer know it was stopped
   this.timer    = null;
   this.player   = null;
-  this.playing  = null;    // the button of the running play
+  this.playing  = null;    // what is being played: an iteration, or "latest"
 
   this.moveDelay = 150;    // ms between moves at 1x (tile animation is 100ms)
   this.budget    = 12;     // ms of real moves per repaint at Max speed
@@ -39,7 +43,8 @@ function QRunner(game, panel, chart) {
   this.playBox      = q(".q-play-buttons");
   this.progress     = q(".q-progress");
   this.statusEl     = q(".q-status");
-  this.playButtons  = {};
+  this.playButtons  = {};      // iteration (or "latest") -> button
+  this.buttonList   = null;    // the iterations the buttons were built for
 
   var self = this;
   this.trainButton.addEventListener("click", function (e) { e.preventDefault(); self.toggleTraining(); });
@@ -47,8 +52,9 @@ function QRunner(game, panel, chart) {
   [this.trainSlider, this.playSlider].forEach(function (slider) {
     slider.addEventListener("input", function () { self.updateSpeedLabels(); self.applyAnimationSpeed(); });
   });
+  // A new "Train until" moves the every-tenth play buttons
+  this.stopAt.addEventListener("input", function () { self.refresh(); });
 
-  this.createPlayButtons();
   this.updateSpeedLabels();
 
   // "New Game" / R while a bot is running: stop the bot, the player takes over
@@ -103,8 +109,15 @@ QRunner.prototype.blockHumanMoves = function () {
 
 // ----- buttons -----------------------------------------------------------
 
-QRunner.prototype.createPlayButtons = function () {
+// One play button per iteration in `list`, then "Latest". Only rebuilt
+// when the list changes (a new "Train until", or a reset).
+QRunner.prototype.buildPlayButtons = function (list) {
+  if (this.buttonList && this.buttonList.join() === list.join()) return;
+  this.buttonList = list;
+
   var self = this;
+  this.playBox.innerHTML = "";
+  this.playButtons = {};
 
   function add(label, iteration) {
     var button = document.createElement("a");
@@ -112,17 +125,15 @@ QRunner.prototype.createPlayButtons = function () {
     button.textContent = label;
     button.addEventListener("click", function (event) {
       event.preventDefault();
-      self.play(iteration, button);
+      self.play(iteration);
     });
     self.playBox.appendChild(button);
+    self.playButtons[iteration === null ? "latest" : iteration] = button;
     return button;
   }
 
-  QLearning.milestones.forEach(function (n) {
-    self.playButtons[n] = add("Iteration " + n, n);
-  });
-  this.playButtons.latest = add("Latest", null);
-  this.playButtons.latest.classList.add("q-play-latest");
+  list.forEach(function (n) { add(n.toLocaleString(), n); });
+  add("Latest", null).classList.add("q-play-latest");
 };
 
 // Everything on the panel that depends on how far the learning has got.
@@ -132,18 +143,25 @@ QRunner.prototype.refresh = function () {
   var done = trainer.history.length;
   var stopAt = this.targetIteration();
 
-  QLearning.milestones.forEach(function (n) {
+  trainer.target = stopAt;
+  var milestones = trainer.milestones();
+  this.buildPlayButtons(milestones);
+
+  milestones.forEach(function (n) {
     var button = this.playButtons[n];
     var ready = !!trainer.agentFor(n);
     button.classList.toggle("disabled", !ready);
+    button.classList.toggle("active", this.playing === n);
     button.title = ready ? "Play a real game with the bot as it was after " + n + " iterations"
                          : "Train until iteration " + n + " first (" + done + " done)";
   }, this);
 
+  // "Latest" only when the latest iteration doesn't have a button of its own
   var latest = this.playButtons.latest;
+  latest.style.display = done && milestones.indexOf(done) === -1 ? "" : "none";
   latest.classList.toggle("disabled", !done);
-  latest.title = done ? "Play a real game with everything learned so far (" + done + " iterations)"
-                      : "Train first";
+  latest.classList.toggle("active", this.playing === "latest");
+  latest.title = "Play a real game with everything learned so far (" + done + " iterations)";
 
   this.progress.textContent = "Iteration " + done + " of " + stopAt;
   this.trainButton.textContent =
@@ -151,12 +169,12 @@ QRunner.prototype.refresh = function () {
   this.trainButton.classList.toggle("active", this.mode === "train");
   this.resetButton.classList.toggle("disabled", !done || this.mode === "train");
 
-  this.chart.update(trainer.history, stopAt, QLearning.milestones);
+  this.chart.update(trainer.history, stopAt, milestones);
 };
 
 QRunner.prototype.targetIteration = function () {
   var n = parseInt(this.stopAt.value, 10);
-  return n >= 1 ? n : QLearning.milestones[QLearning.milestones.length - 1];
+  return n >= 1 ? n : 100;
 };
 
 QRunner.prototype.setStatus = function (text) {
@@ -174,7 +192,7 @@ QRunner.prototype.stop = function (message) {
 
   this.mode = null;
   this.player = null;
-  if (this.playing) { this.playing.classList.remove("active"); this.playing = null; }
+  this.playing = null;
 
   this.setStatus(typeof message === "string" ? message : "");
   this.refresh();
@@ -212,7 +230,7 @@ QRunner.prototype.reset = function () {
 };
 
 // Play a real game with the bot as it was at `iteration` (null = latest)
-QRunner.prototype.play = function (iteration, button) {
+QRunner.prototype.play = function (iteration) {
   var agent = this.trainer.agentFor(iteration);
   if (!agent) {
     this.setStatus("Train until iteration " + iteration + " first.");
@@ -225,10 +243,9 @@ QRunner.prototype.play = function (iteration, button) {
 
   this.mode    = "play";
   this.player  = new QPlayer(this.game, agent);
-  this.playing = button;
+  this.playing = iteration === null ? "latest" : iteration;
   this.label   = iteration === null ? "Latest bot (iteration " + this.trainer.history.length + ")"
                                     : "Iteration " + iteration + " bot";
-  button.classList.add("active");
   this.applyAnimationSpeed();
   this.setStatus("Playing: " + this.label);
   this.refresh();

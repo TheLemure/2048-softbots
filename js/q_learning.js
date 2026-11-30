@@ -36,14 +36,29 @@ var QLearning = {};
 QLearning.settings = {
   alpha:         0.1,   // learning rate: how far each update moves Q to its target
   gamma:         1.0,   // 1 = a point later is worth as much as one now
-  epsilonStart:  0.10,  // chance of a random move in the first iteration ...
-  epsilonEnd:    0.01,  // ... shrinking to this ...
-  epsilonDecay:  0.97,  // ... by this factor every iteration
+  epsilonStart:  1.0,  // chance of a random move in the first iteration ...
+  epsilonEnd:    0.0001,  // ... shrinking to this ...
+  epsilonDecay:  0.99,  // ... by this factor every iteration
   maxExponent:   15     // tiles above 2^15 count as 2^15 inside the patterns
 };
 
-// Iterations that get a saved copy of the learning (one play button each)
-QLearning.milestones = [10, 25, 50, 100];
+// Iterations that always get a saved copy of the learning (one play button each)
+QLearning.fixedMilestones = [1, 25, 50, 100];
+
+// Every iteration that gets a saved copy in a run of `total` iterations:
+// the fixed ones, plus every tenth of the way (total/10, 2*total/10, ...,
+// total). An iteration that is already in the list isn't added twice.
+// e.g. 5000 -> 1, 25, 50, 100, 500, 1000, 1500, ..., 4500, 5000
+QLearning.milestonesFor = function (total) {
+  var list = QLearning.fixedMilestones.slice();
+
+  for (var k = 1; k <= 10; k++) {
+    var m = Math.round(total * k / 10);
+    if (m >= 1 && list.indexOf(m) === -1) list.push(m);
+  }
+
+  return list.sort(function (a, b) { return a - b; });
+};
 
 // Tile positions of each pattern: 0-15, left to right, top to bottom
 // (4-cell patterns: in a few dozen games they learn clearly faster than
@@ -263,10 +278,13 @@ QAgent.prototype.size = function () {
 //   `score` is the game's final score, which is also its highest.
 //
 //   snapshots[n] is a copy of the agent as it was right after iteration n,
-//   kept for every n in QLearning.milestones.
+//   kept for every n in QLearning.milestonesFor(target).
+//
+//   target is the "Train until" iteration (the runner keeps it up to date).
 
 function QTrainer(game) {
-  this.game = game;
+  this.game   = game;
+  this.target = 100;
   this.reset();
 }
 
@@ -348,12 +366,25 @@ QTrainer.prototype.finish = function () {
   };
 
   this.history.push(entry);
-  if (QLearning.milestones.indexOf(entry.iteration) !== -1) {
+  if (QLearning.milestonesFor(this.target).indexOf(entry.iteration) !== -1) {
     this.snapshots[entry.iteration] = this.agent.clone();
   }
 
   this.options = null;   // the next step() starts a new game
   return entry;
+};
+
+// The iterations that get a play button, smallest first: the milestones for
+// the current target that are saved or still to come. If "Train until" is
+// changed halfway, a tenth that was already passed without being saved has
+// no copy to play, so it gets no button; copies saved for an earlier
+// target are kept but get no button either.
+QTrainer.prototype.milestones = function () {
+  var done = this.history.length, snapshots = this.snapshots;
+
+  return QLearning.milestonesFor(this.target).filter(function (m) {
+    return m > done || !!snapshots[m];
+  });
 };
 
 // The agent to play with: the copy saved at iteration n, or the latest

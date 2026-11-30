@@ -14,7 +14,7 @@ function QChart(wrap, dataTable) {
   this.history    = [];
   this.xMax       = 100;         // the graph always has room up to this iteration
   this.milestones = [];
-  this.window     = 10;          // moving average over this many iterations
+  this.window     = 100;         // moving average over this many iterations
   this.hover      = null;        // index into history under the mouse
   this.points     = [];          // where each dot was drawn, for hover
   this.pending    = false;
@@ -31,13 +31,12 @@ function QChart(wrap, dataTable) {
 }
 
 QChart.colors = {
-  dot:    "rgba(143, 122, 102, 0.55)",  // the game's button brown
-  dotHi:  "#776e65",
+  dot:    "rgba(0, 0, 0, 0.35)",        // see-through black: crowded areas get darker
+  dotHi:  "#000",
   line:   "#f67c5f",                    // the game's accent orange
   grid:   "#eee4da",
   axis:   "#bbada0",
-  text:   "#776e65",
-  surface: "#faf8ef"
+  text:   "#776e65"
 };
 
 // history: QTrainer.history. xMax: how far the x axis reaches at least.
@@ -124,14 +123,23 @@ QChart.prototype.draw = function () {
     ctx.fillText(v.toLocaleString(), pad.left - 8, gy);
   }
 
-  // x labels: every milestone, plus iteration 1
+  // x labels: iteration 1, every milestone and the end of the axis,
+  // skipping any that would overlap a label already placed
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillStyle = c.text;
-  var labelled = [1].concat(this.milestones.filter(function (m) { return m <= self.xMax; }));
-  labelled.forEach(function (m) {
-    ctx.fillText(String(m), x(m), pad.top + plotH + 8);
-  });
+  var labelY = pad.top + plotH + 8;
+  var placed = [];
+  function placeLabel(m) {
+    var text = m.toLocaleString(), textHalf = ctx.measureText(text).width / 2, half = textHalf + 4;
+    var lx = Math.min(x(m), width - textHalf - 1);   // don't run off the right edge
+    var free = placed.every(function (p) { return lx + half < p.from || lx - half > p.to; });
+    if (!free) return;
+    placed.push({ from: lx - half, to: lx + half });
+    ctx.fillText(text, lx, labelY);
+  }
+  placeLabel(this.xMax);   // the end first, so it always shows
+  [1].concat(this.milestones.filter(function (m) { return m < self.xMax; })).forEach(placeLabel);
   ctx.fillText("Iteration", pad.left + plotW / 2, pad.top + plotH + 21);
 
   // Milestone markers: a thin vertical line, solid once that iteration is done
@@ -143,25 +151,25 @@ QChart.prototype.draw = function () {
     ctx.beginPath(); ctx.moveTo(mx, pad.top); ctx.lineTo(mx, pad.top + plotH); ctx.stroke();
   });
 
-  // Each iteration's score
+  // Each iteration's score. The dots shrink as the iterations get closer
+  // together on the axis, so thousands of games don't merge into a blob.
+  var spacing = plotW / Math.max(1, this.xMax - 1);   // pixels between iterations
+  var radius = spacing >= 8 ? 3 : spacing >= 2 ? 2 : 1.5;
   this.points = [];
-  history.forEach(function (h, i) {
+  ctx.fillStyle = c.dot;
+  history.forEach(function (h) {
     var px = x(h.iteration), py = y(h.score);
     self.points.push({ x: px, y: py });
     ctx.beginPath();
-    ctx.arc(px, py, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = i === self.hover ? c.dotHi : c.dot;
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = c.surface;   // thin ring so overlapping dots stay readable
-    ctx.stroke();
   });
 
   // The trend
   if (history.length > 1) {
     var average = this.movingAverage();
     ctx.strokeStyle = c.line;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.lineJoin = ctx.lineCap = "round";
     ctx.beginPath();
     average.forEach(function (a, i) {
@@ -169,6 +177,15 @@ QChart.prototype.draw = function () {
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     });
     ctx.stroke();
+  }
+
+  // The dot under the mouse, bigger and solid, on top of everything
+  var hovered = this.points[this.hover];
+  if (hovered) {
+    ctx.beginPath();
+    ctx.arc(hovered.x, hovered.y, radius + 2, 0, Math.PI * 2);
+    ctx.fillStyle = c.dotHi;
+    ctx.fill();
   }
 
   if (!history.length) {

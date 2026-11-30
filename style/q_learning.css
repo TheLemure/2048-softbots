@@ -51,12 +51,11 @@
   cursor: not-allowed; }
 
 .q-play-buttons {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px; }
 
 .q-play-button {
-  flex: 1 1 calc(50% - 3px);
   box-sizing: border-box;
   margin-bottom: 0;
   font-size: 13px;
@@ -64,7 +63,7 @@
   white-space: nowrap; }
 
 .q-play-latest {
-  flex-basis: 100%; }
+  grid-column: 1 / -1; }
 
 .q-until, .q-speed {
   display: block;
@@ -120,10 +119,10 @@
   margin-left: 16px; }
 
 .q-key-dot {
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: rgba(143, 122, 102, 0.7); }
+  background: rgba(0, 0, 0, 0.5); }
 
 .q-key-line {
   width: 18px;
